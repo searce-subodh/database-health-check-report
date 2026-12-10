@@ -44,14 +44,14 @@ def _sources_via_gcloud(bucket_name, prefix):
     """
     import shutil, subprocess, tempfile
     if not shutil.which("gcloud"):
-        print("❌ gcloud CLI not found, so there is no fallback. Use --local-dir instead.")
+        print(" gcloud CLI not found, so there is no fallback. Use --local-dir instead.")
         sys.exit(1)
     tmp = tempfile.mkdtemp(prefix="trend_reports_")
     src = f"gs://{bucket_name}/{prefix}**.html" if prefix else f"gs://{bucket_name}/**.html"
-    print(f"↪️  Falling back to gcloud: copying {src} ...")
+    print(f"  Falling back to gcloud: copying {src} ...")
     res = subprocess.run(["gcloud", "storage", "cp", src, tmp], capture_output=True, text=True)
     if res.returncode != 0:
-        print(f"❌ gcloud could not read the bucket either:\n{res.stderr.strip()}")
+        print(f" gcloud could not read the bucket either:\n{res.stderr.strip()}")
         sys.exit(1)
     return _sources_from_folder(tmp)
 
@@ -63,19 +63,19 @@ def list_report_sources(bucket_name=None, local_dir=None, prefix=""):
     Local mode:  every *.html under --local-dir (handy for testing without GCS)
     """
     if local_dir:
-        print(f"📂 Reading reports from local folder: {local_dir}")
+        print(f" Reading reports from local folder: {local_dir}")
         return _sources_from_folder(local_dir)
 
     if prefix and not prefix.endswith("/"):
         prefix += "/"
     where = f"gs://{bucket_name}/{prefix}"
-    print(f"📡 Reading reports from {where} ...")
+    print(f" Reading reports from {where} ...")
     try:
         from google.cloud import storage  # imported lazily so local mode works without the SDK
         bucket = storage.Client().bucket(bucket_name)
         blobs = list(bucket.list_blobs(prefix=prefix or None))
     except Exception as e:
-        print(f"⚠️  Python storage client could not read {where}: {str(e).splitlines()[0][:200]}")
+        print(f"  Python storage client could not read {where}: {str(e).splitlines()[0][:200]}")
         return _sources_via_gcloud(bucket_name, prefix)
 
     sources = []
@@ -226,7 +226,7 @@ def collect_daily_records(bucket_name=None, local_dir=None, history_days=90, pre
             daily_files.append((file_date, name, read_fn))
 
     daily_files.sort(key=lambda x: x[0])
-    print(f"📄 Found {len(daily_files)} daily HTML report(s) within the last {history_days} days.")
+    print(f" Found {len(daily_files)} daily HTML report(s) within the last {history_days} days.")
 
     # If a day has more than one run, the latest run wins (files are processed oldest -> newest)
     latest = {}
@@ -239,7 +239,7 @@ def collect_daily_records(bucket_name=None, local_dir=None, history_days=90, pre
                     print(f"     ↺ replacing earlier run of {rec['p']}/{rec['i']} on {rec['d']}")
                 latest[key] = rec
         except Exception as e:
-            print(f"⚠️ Failed to parse HTML report '{name}': {e}")
+            print(f" Failed to parse HTML report '{name}': {e}")
     return sorted(latest.values(), key=lambda r: (r["d"], r["p"], r["i"]))
 
 # ==========================================
