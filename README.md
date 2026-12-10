@@ -14,11 +14,10 @@ Your generator script runs unchanged (`--local-dir` mode).
 | `generate_trend_dashboard.py` | **You add this**  |
 
 ## Deploy (Cloud Shell)
+##Upload all files to cloud shell including generate_trend_dashboard.py
 ```bash
-unzip trend-analysis-builder.zip && cd trend-ui
-cp ~/Kin_test/generate_trend_dashboard.py .          # your latest generator
-PROJECT_ID=playground-poc-510005 REGION=asia-south1 \
-BUCKETS=db_health_check_report_store ./deploy.sh
+PROJECT_ID=<project_id> REGION=<region> \
+BUCKETS=<daily_report_bucket_name> ./deploy.sh
 ```
 `deploy.sh` enables the APIs, creates a `trend-analysis-ui` service account, gives it
 `storage.objectViewer` on each bucket, and deploys the service as **private** (no public access).
