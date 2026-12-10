@@ -11,7 +11,7 @@ Your generator script runs unchanged (`--local-dir` mode).
 | `index.html` | The UI |
 | `Dockerfile`, `requirements.txt` | Container build |
 | `deploy.sh` | One-shot deploy from Cloud Shell |
-| `generate_trend_dashboard.py` | **You add this** (your latest `_kin.py`, renamed) |
+| `generate_trend_dashboard.py` | **You add this**  |
 
 ## Deploy (Cloud Shell)
 ```bash
