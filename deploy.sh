@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Deploy the Trend Analysis Builder to Cloud Run (run from Cloud Shell, inside this folder).
+
 set -euo pipefail
 
 PROJECT_ID="${PROJECT_ID:-playground-poc-510005}"
@@ -9,7 +9,7 @@ BUCKETS="${BUCKETS:-db_health_check_report_store}"      # comma-separated
 SA_NAME="${SA_NAME:-trend-analysis-ui}"
 SA="${SA_NAME}@${PROJECT_ID}.iam.gserviceaccount.com"
 
-[ -f generate_trend_dashboard.py ] || { echo "❌ Copy generate_trend_dashboard.py into this folder first."; exit 1; }
+[ -f generate_trend_dashboard.py ] || { echo "Copy generate_trend_dashboard.py into this folder first."; exit 1; }
 
 gcloud config set project "$PROJECT_ID" >/dev/null
 gcloud services enable run.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com
@@ -35,7 +35,7 @@ gcloud run deploy "$SERVICE" \
   --set-env-vars "^|^ALLOWED_BUCKETS=${BUCKETS}"
 
 echo
-echo "✅ Deployed. Grant users access with:"
+echo "   Deployed. Grant users access with:"
 echo "   gcloud run services add-iam-policy-binding $SERVICE --region $REGION \\"
 echo "     --member user:someone@searce.com --role roles/run.invoker"
 echo "Open it from Cloud Shell with:"
