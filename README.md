@@ -8,7 +8,7 @@ Your generator script runs unchanged (`--local-dir` mode).
 | File | Purpose |
 |---|---|
 | `app.py` | Flask app: lists folders/reports, copies the selection to a temp dir, runs the generator, returns the HTML |
-| `templates/index.html` | The UI |
+| `index.html` | The UI |
 | `Dockerfile`, `requirements.txt` | Container build |
 | `deploy.sh` | One-shot deploy from Cloud Shell |
 | `generate_trend_dashboard.py` | **You add this** (your latest `_kin.py`, renamed) |
