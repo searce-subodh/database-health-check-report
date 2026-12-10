@@ -1,26 +1,3 @@
-"""
-Trend Analysis Builder — Cloud Run web UI for generate_trend_dashboard.py
-
-Flow:
-  1. Pick a bucket (from ALLOWED_BUCKETS) and browse to a folder.
-  2. Tick the daily health reports to include (or use the date-range shortcuts).
-  3. Click Generate: the selected reports are copied to a temp folder, the
-     existing generator runs with --local-dir, and the HTML comes back as a download.
-
-The generator script itself is NOT modified; it is called as a subprocess.
-
-Environment variables
-  ALLOWED_BUCKETS     comma-separated bucket names shown in the UI
-                      (default: db_health_check_report_store)
-  GENERATOR_SCRIPT    path to the generator (default: ./generate_trend_dashboard.py)
-  MAX_REPORTS         max reports per run (default: 400)
-  GENERATOR_TIMEOUT   seconds before a run is killed (default: 240)
-  SAVE_OUTPUT_PREFIX  if set, a copy of every generated report is also written to
-                      gs://<bucket>/<SAVE_OUTPUT_PREFIX>/ (default: off)
-  LOCAL_BUCKET_ROOT   dev only: read "buckets" from local folders
-                      <LOCAL_BUCKET_ROOT>/<bucket>/... instead of GCS
-"""
-
 import os
 import re
 import sys
@@ -42,16 +19,13 @@ GENERATOR_TIMEOUT = int(os.environ.get("GENERATOR_TIMEOUT", "240"))
 SAVE_OUTPUT_PREFIX = os.environ.get("SAVE_OUTPUT_PREFIX", "").strip("/")
 LOCAL_BUCKET_ROOT = os.environ.get("LOCAL_BUCKET_ROOT")
 
-# Same filename date patterns the generator understands:
-#   Database_Health_Report_DD-MM-YYYY_HH-MM-SS.html  and  DD-MM-YYYY_Database_Health_Report.html
+# Same filename date patterns the generator understands:Database_Health_Report_DD-MM-YYYY_HH-MM-SS.html  and  DD-MM-YYYY_Database_Health_Report.html
+
 DATE_RE = re.compile(r"(\d{2})-(\d{2})-(\d{4})(?:_(\d{2})-(\d{2})-(\d{2}))?")
 
 app = Flask(__name__)
 
 
-# --------------------------------------------------------------------------- #
-# Storage backends (GCS in production, local folders for development)
-# --------------------------------------------------------------------------- #
 class GCSBackend:
     def __init__(self):
         from google.cloud import storage
@@ -82,7 +56,7 @@ class GCSBackend:
 
 
 class LocalBackend:
-    """Mirrors GCS semantics on local folders: <root>/<bucket>/<object name>."""
+    
 
     def __init__(self, root):
         self.root = root
@@ -259,8 +233,7 @@ def api_generate():
     in_dir = os.path.join(work, "reports")
     os.makedirs(in_dir)
 
-    # Copy the selected reports. Keep each object's basename (the generator dates
-    # files from it); prefix duplicates from different subfolders to avoid clashes.
+  
     try:
         plan, taken = [], set()
         for i, n in enumerate(names):
@@ -282,7 +255,7 @@ def api_generate():
     except Exception as e:
         return jsonify({"error": f"Could not read reports from the bucket: {type(e).__name__}: {e}"}), 500
 
-    # Work out the span so the generator's history window always covers it.
+   
     dates = [d for d, _ in (report_date(os.path.join(in_dir, f), datetime.fromtimestamp(
         os.path.getmtime(os.path.join(in_dir, f)), timezone.utc)) for f in os.listdir(in_dir)) if d]
     oldest = min(dates) if dates else datetime.now()
