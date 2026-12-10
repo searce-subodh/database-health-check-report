@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trend Analysis Builder</title>
+<style>
+  :root{
+    --bg:#f5f7fa; --card:#fff; --ink:#1f2937; --muted:#6b7280; --line:#e5e7eb;
+    --accent:#0d6efd; --accent-ink:#fff; --accent-soft:#e7f0ff; --warn:#b45309; --warn-soft:#fff7e6;
+    --err:#b91c1c; --err-soft:#fdecec; --ok:#198754;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  header{background:#fff;border-bottom:1px solid var(--line);padding:14px 24px;display:flex;align-items:center;gap:12px}
+  header h1{font-size:18px;margin:0;font-weight:650}
+  header span{color:var(--muted)}
+  main{display:grid;grid-template-columns:320px 1fr;gap:16px;padding:16px 24px 96px;max-width:1400px;margin:0 auto}
+  @media (max-width:860px){main{grid-template-columns:1fr;padding:12px 16px 110px}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px}
+  .card h2{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:0 0 10px;font-weight:600}
+  label{display:block;font-weight:550;margin:0 0 4px}
+  select,input[type=date]{width:100%;padding:7px 9px;border:1px solid var(--line);border-radius:7px;font:inherit;background:#fff}
+  .crumbs{display:flex;flex-wrap:wrap;gap:2px;align-items:center;margin:14px 0 8px;font-size:13px}
+  .crumbs a{color:var(--accent);cursor:pointer;text-decoration:none;padding:2px 4px;border-radius:4px}
+  .crumbs a:hover{background:var(--accent-soft)}
+  .crumbs .sep{color:var(--muted)}
+  .folders{list-style:none;margin:0;padding:0;max-height:46vh;overflow:auto;border:1px solid var(--line);border-radius:8px}
+  .folders li{padding:8px 10px;border-bottom:1px solid var(--line);cursor:pointer;display:flex;gap:8px;align-items:center}
+  .folders li:last-child{border-bottom:0}
+  .folders li:hover{background:var(--accent-soft)}
+  .folders .empty{color:var(--muted);cursor:default}
+  .folders .empty:hover{background:none}
+  .check{display:flex;gap:8px;align-items:center;margin-top:12px;font-weight:400}
+  .toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin-bottom:12px}
+  .toolbar .field{min-width:140px}
+  .btn{border:1px solid var(--line);background:#fff;border-radius:7px;padding:7px 12px;font:inherit;cursor:pointer}
+  .btn:hover{border-color:var(--accent);color:var(--accent)}
+  .btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600;padding:9px 18px}
+  .btn.primary:hover{filter:brightness(.95);color:var(--accent-ink)}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+  .tablewrap{border:1px solid var(--line);border-radius:8px;overflow:auto;max-height:62vh}
+  table{width:100%;border-collapse:collapse}
+  th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+  th{position:sticky;top:0;background:#f9fafb;font-weight:600;font-size:12px;color:var(--muted);z-index:1}
+  td.file{white-space:normal;word-break:break-all}
+  tr:hover td{background:#fafcff}
+  tr.dim td{color:#9ca3af}
+  .tag{display:inline-block;font-size:11px;padding:1px 6px;border-radius:999px;background:var(--warn-soft);color:var(--warn);margin-left:6px}
+  .muted{color:var(--muted)}
+  .msg{padding:10px 12px;border-radius:8px;margin-bottom:12px}
+  .msg.err{background:var(--err-soft);color:var(--err)}
+  .msg.warn{background:var(--warn-soft);color:var(--warn)}
+  .msg pre{white-space:pre-wrap;font-size:12px;max-height:240px;overflow:auto;margin:8px 0 0;color:var(--ink)}
+  footer{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:12px 24px;display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+  footer .summary b{font-size:15px}
+  .spinner{width:16px;height:16px;border:2px solid rgba(255,255,255,.5);border-top-color:#fff;border-radius:50%;display:inline-block;vertical-align:-3px;margin-right:6px;animation:spin .8s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Trend Analysis Builder</h1>
+  <span>Pick a folder and the daily health reports, then download the trend report.</span>
+</header>
+
+<main>
+  <section class="card">
+    <h2>1 · Source folder</h2>
+    <label for="bucket">Bucket</label>
+    <select id="bucket">
+      {% for b in buckets %}<option value="{{ b }}">{{ b }}</option>{% endfor %}
+    </select>
+    <div class="crumbs" id="crumbs"></div>
+    <ul class="folders" id="folders"><li class="empty">Loading…</li></ul>
+    <label class="check"><input type="checkbox" id="recursive"> Include reports in subfolders</label>
+  </section>
+
+  <section class="card">
+    <h2>2 · Daily reports</h2>
+    {% if not generator_found %}
+    <div class="msg err">generate_trend_dashboard.py was not found in the container. Copy it next to app.py and redeploy.</div>
+    {% endif %}
+    <div id="msgs"></div>
+    <div class="toolbar">
+      <div class="field"><label for="from">From</label><input type="date" id="from"></div>
+      <div class="field"><label for="to">To</label><input type="date" id="to"></div>
+      <button class="btn" data-quick="7">Last 7 days</button>
+      <button class="btn" data-quick="30">Last 30 days</button>
+      <button class="btn" data-quick="month">This month</button>
+      <button class="btn" data-quick="all">All</button>
+      <button class="btn" data-quick="none">Clear</button>
+    </div>
+    <div class="tablewrap">
+      <table>
+        <thead><tr>
+          <th style="width:32px"><input type="checkbox" id="checkAll" title="Select all shown"></th>
+          <th>Date</th><th>Time</th><th>File</th><th>Size</th>
+        </tr></thead>
+        <tbody id="rows"><tr><td colspan="5" class="muted">Choose a folder.</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="summary" id="summary"><b>0</b> reports selected</div>
+  <button class="btn primary" id="generate" disabled>Generate &amp; download</button>
+</footer>
+
+<script>
+const MAX = {{ max_reports }};
+const $ = id => document.getElementById(id);
+let prefix = "", reports = [], selected = new Set();
+
+const fmtSize = n => n > 1048576 ? (n/1048576).toFixed(1)+" MB" : Math.max(1, Math.round(n/1024))+" KB";
+const iso = d => d.toISOString().slice(0,10);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function showMsg(kind, text, log){
+  $("msgs").innerHTML = text ? `<div class="msg ${kind}">${esc(text)}${log?`<pre>${esc(log)}</pre>`:""}</div>` : "";
+}
+
+async function getJSON(url){
+  const r = await fetch(url);
+  const j = await r.json().catch(() => ({error: `HTTP ${r.status}`}));
+  if (!r.ok || j.error) throw new Error(j.error || `HTTP ${r.status}`);
+  return j;
+}
+
+function renderCrumbs(){
+  const parts = prefix.split("/").filter(Boolean);
+  let html = `<a data-p="">${esc($("bucket").value)}</a>`, acc = "";
+  for (const p of parts){ acc += p + "/"; html += `<span class="sep">/</span><a data-p="${esc(acc)}">${esc(p)}</a>`; }
+  $("crumbs").innerHTML = html;
+}
+
+async function openFolder(p){
+  prefix = p; selected.clear(); renderCrumbs(); showMsg();
+  $("folders").innerHTML = `<li class="empty">Loading…</li>`;
+  $("rows").innerHTML = `<tr><td colspan="5" class="muted">Loading…</td></tr>`;
+  const b = encodeURIComponent($("bucket").value), q = encodeURIComponent(prefix);
+  try{
+    const [f, r] = await Promise.all([
+      getJSON(`/api/folders?bucket=${b}&prefix=${q}`),
+      getJSON(`/api/reports?bucket=${b}&prefix=${q}&recursive=${$("recursive").checked?1:0}`)
+    ]);
+    $("folders").innerHTML = f.folders.length
+      ? f.folders.map(x => `<li data-p="${esc(x)}">📁 ${esc(x.slice(prefix.length).replace(/\/$/,""))}</li>`).join("")
+      : `<li class="empty">No subfolders</li>`;
+    reports = r.reports;
+    const dates = reports.map(x => x.date).filter(Boolean).sort();
+    $("from").value = dates[0] || ""; $("to").value = dates[dates.length-1] || "";
+    $("from").min = $("to").min = dates[0] || ""; $("from").max = $("to").max = dates[dates.length-1] || "";
+    renderRows();
+  }catch(e){
+    $("folders").innerHTML = `<li class="empty">—</li>`;
+    $("rows").innerHTML = `<tr><td colspan="5" class="muted">—</td></tr>`;
+    showMsg("err", "Could not list the bucket: " + e.message);
+  }
+}
+
+function inRange(r){
+  const f = $("from").value, t = $("to").value;
+  return r.date && (!f || r.date >= f) && (!t || r.date <= t);
+}
+
+function renderRows(){
+  if (!reports.length){
+    $("rows").innerHTML = `<tr><td colspan="5" class="muted">No .html reports in this folder${$("recursive").checked?"":" (try “Include reports in subfolders”)"}.</td></tr>`;
+    updateSummary(); return;
+  }
+  const perDay = {};
+  reports.forEach(r => { if (r.date) perDay[r.date] = (perDay[r.date]||0) + 1; });
+  $("rows").innerHTML = reports.map((r,i) => `
+    <tr class="${inRange(r)?"":"dim"}">
+      <td><input type="checkbox" data-i="${i}" ${selected.has(r.name)?"checked":""}></td>
+      <td>${esc(r.date||"—")}${perDay[r.date]>1?`<span class="tag" title="The generator keeps the latest run of each day">${perDay[r.date]} runs</span>`:""}</td>
+      <td>${esc(r.time||"")}</td>
+      <td class="file">${esc(r.name.slice(prefix.length))}${r.date_source==="upload time"?` <span class="tag" title="No date in file name; dated by upload time">dated by upload</span>`:""}</td>
+      <td class="muted">${fmtSize(r.size)}</td>
+    </tr>`).join("");
+  updateSummary();
+}
+
+function updateSummary(){
+  const sel = reports.filter(r => selected.has(r.name));
+  const days = new Set(sel.map(r => r.date).filter(Boolean));
+  const ds = [...days].sort();
+  let txt = `<b>${sel.length}</b> report${sel.length===1?"":"s"} selected`;
+  if (ds.length) txt += ` · ${days.size} day${days.size===1?"":"s"} · ${ds[0]} → ${ds[ds.length-1]}`;
+  if (ds.length > 1){
+    const span = (new Date(ds[ds.length-1]) - new Date(ds[0]))/864e5 + 1;
+    if (span > 30) txt += ` <span class="tag">${span}-day span: the dashboard's Custom range shows up to 30 days at a time</span>`;
+  }
+  if (sel.length > MAX) txt += ` <span class="tag">limit is ${MAX}</span>`;
+  $("summary").innerHTML = txt;
+  $("generate").disabled = !sel.length || sel.length > MAX;
+  const shown = reports.filter(inRange);
+  $("checkAll").checked = shown.length > 0 && shown.every(r => selected.has(r.name));
+}
+
+function selectRange(){ selected = new Set(reports.filter(inRange).map(r => r.name)); renderRows(); }
+
+document.querySelectorAll("[data-quick]").forEach(b => b.addEventListener("click", () => {
+  const dates = reports.map(r => r.date).filter(Boolean).sort();
+  if (!dates.length) return;
+  const last = dates[dates.length-1], q = b.dataset.quick;
+  if (q === "none"){ selected.clear(); renderRows(); return; }
+  if (q === "all"){ $("from").value = dates[0]; $("to").value = last; }
+  else if (q === "month"){ $("from").value = last.slice(0,8) + "01"; $("to").value = last; }
+  else { const d = new Date(last); d.setDate(d.getDate() - (+q - 1)); $("from").value = iso(d); $("to").value = last; }
+  selectRange();
+}));
+["from","to"].forEach(id => $(id).addEventListener("change", selectRange));
+
+$("rows").addEventListener("change", e => {
+  const i = e.target.dataset.i; if (i === undefined) return;
+  const n = reports[+i].name; e.target.checked ? selected.add(n) : selected.delete(n); updateSummary();
+});
+$("checkAll").addEventListener("change", e => {
+  reports.filter(inRange).forEach(r => e.target.checked ? selected.add(r.name) : selected.delete(r.name)); renderRows();
+});
+$("folders").addEventListener("click", e => { const li = e.target.closest("li[data-p]"); if (li) openFolder(li.dataset.p); });
+$("crumbs").addEventListener("click", e => { const a = e.target.closest("a[data-p]"); if (a) openFolder(a.dataset.p); });
+$("bucket").addEventListener("change", () => openFolder(""));
+$("recursive").addEventListener("change", () => openFolder(prefix));
+
+$("generate").addEventListener("click", async () => {
+  const btn = $("generate"), names = reports.filter(r => selected.has(r.name)).map(r => r.name);
+  btn.disabled = true; btn.innerHTML = `<span class="spinner"></span>Generating ${names.length} reports…`; showMsg();
+  try{
+    const r = await fetch("/api/generate", {method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({bucket: $("bucket").value, prefix, reports: names})});
+    if (!r.ok){
+      const j = await r.json().catch(() => ({error:`HTTP ${r.status}`}));
+      showMsg("err", j.error || `HTTP ${r.status}`, j.log); return;
+    }
+    const cd = r.headers.get("Content-Disposition") || "";
+    const name = (cd.match(/filename="?([^";]+)"?/)||[])[1] || "trend_analysis.html";
+    const url = URL.createObjectURL(await r.blob());
+    const a = Object.assign(document.createElement("a"), {href:url, download:name});
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000);
+  }catch(e){ showMsg("err", "Request failed: " + e.message); }
+  finally{ btn.innerHTML = "Generate &amp; download"; updateSummary(); }
+});
+
+openFolder("");
+</script>
+</body>
+</html>
