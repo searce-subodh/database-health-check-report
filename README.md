@@ -27,10 +27,6 @@ two steps; the deploy itself needs Cloud Run Developer + Service Account User.
 
 ## Access
 ```bash
-# let a teammate open it
-gcloud run services add-iam-policy-binding trend-analysis-builder --region asia-south1 \
-  --member user:teammate@searce.com --role roles/run.invoker
-
 # open it from Cloud Shell (then Web Preview → port 8080)
 gcloud run services proxy trend-analysis-builder --region asia-south1 --port 8080
 ```
