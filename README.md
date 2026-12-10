@@ -30,8 +30,6 @@ two steps; the deploy itself needs Cloud Run Developer + Service Account User.
 # open it from Cloud Shell (then Web Preview → port 8080)
 gcloud run services proxy trend-analysis-builder --region asia-south1 --port 8080
 ```
-For a browser login URL for the whole team, put Identity-Aware Proxy (IAP) in front of the
-service instead of using the proxy.
 
 ## Settings (env vars)
 | Var | Default | Notes |
